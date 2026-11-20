@@ -1,0 +1,13 @@
+dataset,model,trial,dev_HR@10,dev_NDCG@10,configuration,selected
+Grocery_TopK,SASRec,0,0.4269463932974593,0.23984326587832058,"{""l2"": 1e-06, ""lr"": 0.0001, ""num_heads"": 1, ""num_layers"": 1}",False
+Grocery_TopK,SASRec,1,0.5185614058987807,0.35165110553386497,"{""l2"": 1e-06, ""lr"": 0.001, ""num_heads"": 1, ""num_layers"": 1}",True
+Grocery_TopK,GRU4Rec,0,0.4775560247939514,0.28388360691187264,"{""hidden_size"": 100, ""l2"": 0.0001, ""lr"": 0.001}",True
+Grocery_TopK,GRU4Rec,1,0.4633880525849738,0.2628247150754447,"{""hidden_size"": 100, ""l2"": 0.0001, ""lr"": 0.0005}",False
+Grocery_TopK,BSARec,0,0.5265990055173353,0.37181282381189595,"{""alpha"": 0.3, ""cutoff"": 5, ""dropout"": 0.5, ""l2"": 0, ""lr"": 0.0005, ""num_heads"": 4, ""num_layers"": 2}",True
+Grocery_TopK,BSARec,1,0.5270076970233636,0.3696314661305271,"{""alpha"": 0.7, ""cutoff"": 5, ""dropout"": 0.5, ""l2"": 0, ""lr"": 0.0005, ""num_heads"": 4, ""num_layers"": 2}",False
+ML_1MTOPK,SASRec,0,0.637392661982826,0.37679394921866605,"{""l2"": 1e-06, ""lr"": 0.0001, ""num_heads"": 1, ""num_layers"": 1}",False
+ML_1MTOPK,SASRec,1,0.6752537080405933,0.41611096308094087,"{""l2"": 1e-06, ""lr"": 0.001, ""num_heads"": 1, ""num_layers"": 1}",True
+ML_1MTOPK,GRU4Rec,0,0.6264637002341921,0.3766431294204554,"{""hidden_size"": 100, ""l2"": 0.0001, ""lr"": 0.001}",True
+ML_1MTOPK,GRU4Rec,1,0.617096018735363,0.3608389569476338,"{""hidden_size"": 100, ""l2"": 0.0001, ""lr"": 0.0005}",False
+ML_1MTOPK,BSARec,0,0.6377829820452772,0.39491340726369556,"{""alpha"": 0.3, ""cutoff"": 9, ""dropout"": 0.5, ""l2"": 0, ""lr"": 0.0005, ""num_heads"": 4, ""num_layers"": 2}",True
+ML_1MTOPK,BSARec,1,0.631928181108509,0.3892706049172645,"{""alpha"": 0.7, ""cutoff"": 9, ""dropout"": 0.5, ""l2"": 0, ""lr"": 0.0005, ""num_heads"": 4, ""num_layers"": 2}",False
