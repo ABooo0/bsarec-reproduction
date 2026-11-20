@@ -46,7 +46,9 @@ python scripts/plot_history_effects.py
 
 `smoke` 在两个数据集上分别运行三个模型和消融版，每组一个训练轮次。`tune` 用种子 2026 跑每个模型的两组选项，最多 8 轮，仅用验证集 NDCG@10 选配置。`final` 读取选定配置，用种子 2026、2027、2028 完成 24 组训练，每组最多 25 轮，早停依据为验证集 NDCG@10。两条基线保留各自框架内的排序损失。BSARec 完整版和消融版共用交叉熵、超参数和种子，消融权重为 `α = 0`。
 
-各组合通过框架的 `src/main.py` 运行。`course_runs/` 中的每个运行目录保存完整命令、输入文件校验值、日志、最佳验证检查点和最终指标。正式评估另保存逐样本目标名次，可重算总体和分组指标。验证集与测试集的评估都使用固定的 1 个正例和 99 个负例。 [ReChorus 实验说明](../demo_scripts_results/README.md)
+正式 CUDA 训练默认在同一个种子下并行运行两个数据集。同一数据集内的模型串行训练，每个种子下两个数据集跑完才进入下一个种子。显存紧张时加 `--dataset-jobs 1`。两个数据集的 BSARec 单轮短跑均验证了并行与串行的逐样本测试排名一致。
+
+各组合通过框架的 `src/main.py` 运行。`course_runs/` 中的每个运行目录保存完整命令、输入文件校验值、日志、最佳验证检查点和最终指标。正式评估另保存逐样本目标名次，可重算总体和分组指标。验证集与测试集的评估都使用固定的 1 个正例和 99 个负例。汇总脚本核对每组的检查点指标和验证日志，并将验证集调参结果写入 `results/tuning.csv`。 [ReChorus 实验说明](../demo_scripts_results/README.md)
 
 从新检出的仓库验证单组训练时，可先执行 `python scripts/prepare_grocery.py`，再执行 `python scripts/run_experiments.py smoke --dataset Grocery_TopK --model SASRec`。
 

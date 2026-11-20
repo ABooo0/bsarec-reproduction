@@ -1,6 +1,7 @@
 """Run the BSARec course experiments through ReChorus's normal entry point."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
@@ -73,11 +74,23 @@ def execute(destination, dataset, model, seed, options, epochs, gpu, test):
     return result
 
 
+def evaluate_dataset(output, dataset, seed, labels, selected, gpu):
+    for label in labels:
+        model = "BSARec" if label == "BSARec-Off" else label
+        options = model_options(model, dataset) if selected is None else selected[dataset][model].copy()
+        if label == "BSARec-Off":
+            options["alpha"] = 0.0
+        name = f"{dataset}-{label}-{seed}"
+        execute(output / name, dataset, model, seed, options, 1 if selected is None else 25, gpu, test=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("smoke", "tune", "final"))
     parser.add_argument("--runs", type=Path, default=ROOT / "course_runs")
     parser.add_argument("--gpu", default="0", help="CUDA device index, or an empty string for CPU")
+    parser.add_argument("--dataset-jobs", type=int, choices=(1, 2),
+                        help="Concurrent datasets per seed in smoke or final mode; defaults to two for formal CUDA runs")
     parser.add_argument("--dataset", choices=DATASETS, help="Run a single dataset in smoke mode")
     parser.add_argument("--model", choices=(*MODELS, "BSARec-Off"), help="Run one model in smoke mode")
     args = parser.parse_args()
@@ -106,15 +119,12 @@ def main():
     selected = None if smoke else json.loads(selected_path.read_text(encoding="utf-8"))
     datasets = (args.dataset,) if args.dataset else DATASETS
     labels = (args.model,) if args.model else (*MODELS, "BSARec-Off")
-    for seed in SEEDS[:1] if smoke else SEEDS:
-        for dataset in datasets:
-            for label in labels:
-                model = "BSARec" if label == "BSARec-Off" else label
-                options = model_options(model, dataset) if smoke else selected[dataset][model].copy()
-                if label == "BSARec-Off":
-                    options["alpha"] = 0.0
-                name = f"{dataset}-{label}-{seed}"
-                execute(output / name, dataset, model, seed, options, 1 if smoke else 25, args.gpu, test=True)
+    workers = args.dataset_jobs or (2 if not smoke and args.gpu else 1)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for seed in SEEDS[:1] if smoke else SEEDS:
+            tasks = [pool.submit(evaluate_dataset, output, dataset, seed, labels, selected, args.gpu) for dataset in datasets]
+            for task in tasks:
+                task.result()
 
 
 if __name__ == "__main__":

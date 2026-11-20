@@ -2,13 +2,15 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
+import re
 from shutil import copyfile
 
 import numpy as np
 import pandas as pd
 
-from run_experiments import DATASETS, MODELS, ROOT, SEEDS
+from run_experiments import CONFIGS, DATASETS, MODELS, ROOT, SEEDS, model_options
 
 
 KEYS = ["user_id", "item_id", "time", "history_length"]
@@ -16,20 +18,68 @@ LABELS = (*MODELS, "BSARec-Off")
 METRICS = ["HR@10", "NDCG@10"]
 
 
-def read_result(directory, dataset, label, seed, dataset_audit, selected):
-    run = directory / f"{dataset}-{label}-{seed}"
+def read_metrics(run, dataset_audit, required, test):
     command = json.loads((run / "command.json").read_text(encoding="utf-8"))
     split_hashes = {phase: details["file_sha256"] for phase, details in dataset_audit["phases"].items()}
     if command["data_sha256"] != split_hashes:
         raise ValueError(f"Data mismatch in {run.name}")
-    model = "BSARec" if label == "BSARec-Off" else label
-    required = {**selected[dataset][model], "model_name": model, "dataset": dataset, "random_seed": seed}
-    if label == "BSARec-Off":
-        required["alpha"] = 0.0
-    if any(command["options"].get(key) != value for key, value in required.items()):
+    expected = {**required, "eval_test": int(test), "main_metric": "NDCG@10", "topk": 10}
+    if any(command["options"].get(key) != value for key, value in expected.items()):
         raise ValueError(f"Options mismatch in {run.name}")
+    if (run / "model.pt").stat().st_size == 0:
+        raise ValueError(f"Empty checkpoint in {run.name}")
 
     metrics = json.loads((run / "metrics.json").read_text(encoding="utf-8"))
+    phases = {"dev", "test"} if test else {"dev"}
+    if metrics.keys() != phases or any(
+        not math.isfinite(metrics[phase][metric]) or not 0 <= metrics[phase][metric] <= 1
+        for phase in phases for metric in METRICS
+    ):
+        raise ValueError(f"Invalid validation or test metrics in {run.name}")
+
+    log = (run / "framework.log").read_text(encoding="utf-8").rsplit("BEGIN:", 1)[-1]
+    epoch_scores = re.findall(r"(?m)^INFO:root:Epoch\s+\d+.*?dev=\([^\n]*?NDCG@10:([\d.]+)", log)
+    if not epoch_scores or not math.isclose(
+        max(map(float, epoch_scores)), metrics["dev"]["NDCG@10"], abs_tol=5.1e-5,
+    ):
+        raise ValueError(f"Checkpoint metrics do not match the best validation epoch in {run.name}")
+    if not test and re.search(r"(?:Test Before Training|Test After Training|\btest=\()", log):
+        raise ValueError(f"Unexpected test evaluation during configuration selection in {run.name}")
+    return metrics
+
+
+def read_tuning_results(directory, audit, selected):
+    trials = []
+    for dataset in DATASETS:
+        for model in MODELS:
+            candidates = []
+            for index in range(len(CONFIGS[model])):
+                options = model_options(model, dataset, index)
+                required = {**options, "dataset": dataset, "model_name": model,
+                            "random_seed": SEEDS[0], "epoch": 8}
+                metrics = read_metrics(directory / f"{dataset}-{model}-{index}", audit[dataset], required, test=False)
+                candidates.append({
+                    "dataset": dataset, "model": model, "trial": index,
+                    "dev_HR@10": metrics["dev"]["HR@10"], "dev_NDCG@10": metrics["dev"]["NDCG@10"],
+                    "configuration": options,
+                })
+            winner = max(candidates, key=lambda trial: trial["dev_NDCG@10"])
+            if winner["configuration"] != selected[dataset][model]:
+                raise ValueError(f"Selected configuration does not match the best validation trial for {dataset}/{model}")
+            for trial in candidates:
+                configuration = json.dumps(trial["configuration"], sort_keys=True)
+                trials.append({**trial, "configuration": configuration, "selected": trial is winner})
+    return pd.DataFrame(trials)
+
+
+def read_result(directory, dataset, label, seed, dataset_audit, selected):
+    run = directory / f"{dataset}-{label}-{seed}"
+    model = "BSARec" if label == "BSARec-Off" else label
+    required = {**selected[dataset][model], "model_name": model, "dataset": dataset, "random_seed": seed, "epoch": 25}
+    if label == "BSARec-Off":
+        required["alpha"] = 0.0
+
+    metrics = read_metrics(run, dataset_audit, required, test=True)
     rows = pd.read_csv(run / "ranks.csv")
     if len(rows) != dataset_audit["phases"]["test"]["eligible_sequences"]:
         raise ValueError(f"Wrong number of predictions in {run.name}")
@@ -90,8 +140,10 @@ def main():
     config_path = args.runs / "selected_configs.json"
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
     selected = json.loads(config_path.read_text(encoding="utf-8"))
+    tuning = read_tuning_results(args.runs / "tune", audit, selected)
     runs, effects = build_results(args.runs / "final", audit, selected)
     args.output.mkdir(parents=True, exist_ok=True)
+    tuning.to_csv(args.output / "tuning.csv", index=False)
     runs.to_csv(args.output / "per_seed.csv", index=False)
     effects.to_csv(args.output / "paired_effects.csv", index=False)
     overall = runs.groupby(["dataset", "model"], sort=False).agg(
