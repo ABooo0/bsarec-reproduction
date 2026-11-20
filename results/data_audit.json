@@ -1,0 +1,82 @@
+{
+  "Grocery_TopK": {
+    "users": 14681,
+    "items": 8713,
+    "phases": {
+      "train": {
+        "interactions": 121892,
+        "eligible_sequences": 107211,
+        "users": 14681,
+        "items": 8687,
+        "timestamp_min": 965779200,
+        "timestamp_max": 1405987200,
+        "histories_checked": 50,
+        "file_sha256": "026610b38a04930b84468cd6a7407ec9de52393d42eff910d9783856f21adaa6"
+      },
+      "dev": {
+        "interactions": 14681,
+        "eligible_sequences": 14681,
+        "users": 14681,
+        "items": 5443,
+        "timestamp_min": 1149206400,
+        "timestamp_max": 1406073600,
+        "histories_checked": 50,
+        "file_sha256": "b26cc5635af1ca379f46f765777aa19f0201cbc4fd0aebfca81f0b2ab2c8ce90"
+      },
+      "test": {
+        "interactions": 14681,
+        "eligible_sequences": 14681,
+        "users": 14681,
+        "items": 5230,
+        "timestamp_min": 1149206400,
+        "timestamp_max": 1406073600,
+        "histories_checked": 50,
+        "file_sha256": "5a35870606fd0f3642f92882029b087391c550fc0b98e201cf25d1a5b4bfbcae"
+      }
+    },
+    "history_group_bounds": [
+      4,
+      7
+    ]
+  },
+  "ML_1MTOPK": {
+    "users": 6032,
+    "items": 3125,
+    "phases": {
+      "train": {
+        "interactions": 568761,
+        "eligible_sequences": 562729,
+        "users": 6032,
+        "items": 3125,
+        "timestamp_min": 956703932,
+        "timestamp_max": 1028523541,
+        "histories_checked": 50,
+        "file_sha256": "1275e9389cee412ca24d7424bc659b48abb4125e0ce2dfc2f5a4e5c1d528afeb"
+      },
+      "dev": {
+        "interactions": 2562,
+        "eligible_sequences": 2562,
+        "users": 214,
+        "items": 1198,
+        "timestamp_min": 1028571213,
+        "timestamp_max": 1037543464,
+        "histories_checked": 50,
+        "file_sha256": "fb12d027d3c8ac8e7558d34e7428fdba30d9116cc5d4c0258eb51d56c288d439"
+      },
+      "test": {
+        "interactions": 2874,
+        "eligible_sequences": 2874,
+        "users": 226,
+        "items": 1260,
+        "timestamp_min": 1037556355,
+        "timestamp_max": 1046454590,
+        "histories_checked": 50,
+        "file_sha256": "b15b0dc62ff372473b5a47db8d652ac65488be98e02bc3f2b60171be03dfe78d"
+      }
+    },
+    "history_group_bounds": [
+      114,
+      249
+    ]
+  }
+}

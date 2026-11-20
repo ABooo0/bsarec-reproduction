@@ -52,6 +52,16 @@ python scripts/plot_history_effects.py
 
 从新检出的仓库验证单组训练时，可先执行 `python scripts/prepare_grocery.py`，再执行 `python scripts/run_experiments.py smoke --dataset Grocery_TopK --model SASRec`。
 
+## 正式实验结果
+
+| 文件 | 内容 |
+| --- | --- |
+| [`data_audit.json`](../../results/data_audit.json) | 划分、候选校验和验证集分组边界。 |
+| [`tuning.csv`](../../results/tuning.csv)、[`selected_configs.json`](../../results/selected_configs.json) | 12 次验证集调参和 6 组选定配置。 |
+| [`per_seed.csv`](../../results/per_seed.csv)、[`overall.csv`](../../results/overall.csv) | 24 次正式训练的逐种子指标，以及各模型的均值和样本标准差。 |
+| [`paired_effects.csv`](../../results/paired_effects.csv)、[`group_effects.csv`](../../results/group_effects.csv) | 按种子配对的完整模型减消融模型差值，以及按历史长度汇总的差值、样本数和用户数。CSV 中的指标用小数表示。 |
+| [`history_effects.png`](../../results/history_effects.png)、[`PDF`](../../results/history_effects.pdf)、[`SVG`](../../results/history_effects.svg) | 两个数据集按历史长度分组的 NDCG@10 差值图，纵轴单位为百分点。 |
+
 ## 模型实现
 
 | 论文方法 | ReChorus 实现 |

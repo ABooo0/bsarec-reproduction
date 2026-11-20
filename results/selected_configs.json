@@ -1,0 +1,46 @@
+{
+  "Grocery_TopK": {
+    "SASRec": {
+      "num_layers": 1,
+      "num_heads": 1,
+      "lr": 0.001,
+      "l2": 1e-06
+    },
+    "GRU4Rec": {
+      "hidden_size": 100,
+      "lr": 0.001,
+      "l2": 0.0001
+    },
+    "BSARec": {
+      "num_layers": 2,
+      "num_heads": 4,
+      "lr": 0.0005,
+      "l2": 0,
+      "dropout": 0.5,
+      "alpha": 0.3,
+      "cutoff": 5
+    }
+  },
+  "ML_1MTOPK": {
+    "SASRec": {
+      "num_layers": 1,
+      "num_heads": 1,
+      "lr": 0.001,
+      "l2": 1e-06
+    },
+    "GRU4Rec": {
+      "hidden_size": 100,
+      "lr": 0.001,
+      "l2": 0.0001
+    },
+    "BSARec": {
+      "num_layers": 2,
+      "num_heads": 4,
+      "lr": 0.0005,
+      "l2": 0,
+      "dropout": 0.5,
+      "alpha": 0.3,
+      "cutoff": 9
+    }
+  }
+}
