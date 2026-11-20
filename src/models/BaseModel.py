@@ -15,6 +15,7 @@ from helpers.BaseReader import BaseReader
 
 class BaseModel(nn.Module):
 	reader, runner = None, None  # choose helpers in specific model classes
+	uses_full_catalog_loss = False
 	extra_log_args = []
 
 	@staticmethod

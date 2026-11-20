@@ -1,6 +1,10 @@
 ![logo](./docs/_static/logo2.0.png)
 ---
 
+## BSARec 课程项目
+
+本项目在 ReChorus 2.0 中复现 BSARec，并与 SASRec、GRU4Rec 做两数据集对照。环境安装、数据准备、实验命令和实现说明见 [BSARec 复现指南](docs/course/BSARec.md)。
+
 ![PyPI - Python Version](https://img.shields.io/badge/pyhton-3.10-blue) 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 ![GitHub repo size](https://img.shields.io/github/repo-size/THUwangcy/ReChorus) 

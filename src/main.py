@@ -3,6 +3,7 @@
 import os
 import sys
 import pickle
+import json
 import logging
 import argparse
 import pandas as pd
@@ -33,6 +34,10 @@ def parse_global_args(parser):
 						help='To train the model or not.')
 	parser.add_argument('--save_final_results', type=int, default=1,
 						help='To save the final validation and test results or not.')
+	parser.add_argument('--eval_test', type=int, choices=(0, 1), default=1,
+						help='Set to 0 for validation-only training or tuning.')
+	parser.add_argument('--result_json', type=str, default='', help='Write final metrics as JSON.')
+	parser.add_argument('--test_rank_csv', type=str, default='', help='Write per-example test ranks for sequential Top-K.')
 	parser.add_argument('--regenerate', type=int, default=0,
 						help='Whether to regenerate intermediate files')
 	return parser
@@ -77,20 +82,37 @@ def main():
 
 	# Run model
 	runner = runner_name(args)
-	logging.info('Test Before Training: ' + runner.print_res(data_dict['test']))
+	if args.eval_test and not args.test_rank_csv:
+		logging.info('Test Before Training: ' + runner.print_res(data_dict['test']))
 	if args.load > 0:
 		model.load_model()
 	if args.train > 0:
 		runner.train(data_dict)
 
 	# Evaluate final results
-	eval_res = runner.print_res(data_dict['dev'])
-	logging.info(os.linesep + 'Dev  After Training: ' + eval_res)
-	eval_res = runner.print_res(data_dict['test'])
-	logging.info(os.linesep + 'Test After Training: ' + eval_res)
+	results = {'dev': runner.evaluate(data_dict['dev'], runner.topk, runner.metrics)}
+	logging.info(os.linesep + 'Dev  After Training: (' + utils.format_metric(results['dev']) + ')')
+	if args.eval_test:
+		if args.test_rank_csv:
+			test_dataset = data_dict['test']
+			predictions = runner.predict(test_dataset)
+			results['test'] = runner.evaluate_method(predictions, runner.topk, runner.metrics)
+			table = pd.DataFrame({name: test_dataset.data[name] for name in ['user_id', 'item_id', 'time', 'position']})
+			table = table.rename(columns={'position': 'history_length'})
+			table['target_rank'] = runner.target_ranks(predictions)
+			utils.check_dir(args.test_rank_csv)
+			table.to_csv(args.test_rank_csv, index=False)
+		else:
+			results['test'] = runner.evaluate(data_dict['test'], runner.topk, runner.metrics)
+		logging.info(os.linesep + 'Test After Training: (' + utils.format_metric(results['test']) + ')')
 	if args.save_final_results==1: # save the prediction results
 		save_rec_results(data_dict['dev'], runner, 100)
-		save_rec_results(data_dict['test'], runner, 100)
+		if args.eval_test:
+			save_rec_results(data_dict['test'], runner, 100)
+	if args.result_json:
+		utils.check_dir(args.result_json)
+		with open(args.result_json, 'w', encoding='utf-8') as result_file:
+			json.dump(results, result_file, indent=2)
 	model.actions_after_train()
 	logging.info(os.linesep + '-' * 45 + ' END: ' + utils.get_time() + ' ' + '-' * 45)
 
@@ -172,6 +194,8 @@ if __name__ == '__main__':
 	parser = runner_name.parse_runner_args(parser)
 	parser = model_name.parse_model_args(parser)
 	args, extras = parser.parse_known_args()
+	if not args.eval_test:
+		args.test_epoch = -1
 	
 	args.data_appendix = '' # save different version of data for, e.g., context-aware readers with different groups of context
 	if 'Context' in model_name.reader:

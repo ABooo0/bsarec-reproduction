@@ -60,7 +60,7 @@ class BaseRunner(object):
 		# sort_idx = (-predictions).argsort(axis=1)
 		# gt_rank = np.argwhere(sort_idx == 0)[:, 1] + 1
 		# ↓ As we only have one positive sample, comparing with the first item will be more efficient. 
-		gt_rank = (predictions >= predictions[:,0].reshape(-1,1)).sum(axis=-1)
+		gt_rank = BaseRunner.target_ranks(predictions)
 		# if (gt_rank!=1).mean()<=0.05: # maybe all predictions are the same
 		# 	predictions_rnd = predictions.copy()
 		# 	predictions_rnd[:,1:] += np.random.rand(predictions_rnd.shape[0], predictions_rnd.shape[1]-1)*1e-6
@@ -76,6 +76,11 @@ class BaseRunner(object):
 				else:
 					raise ValueError('Undefined evaluation metric: {}.'.format(metric))
 		return evaluations
+
+	@staticmethod
+	def target_ranks(predictions: np.ndarray) -> np.ndarray:
+		"""Rank the positive in column zero, with score ties placed ahead of it."""
+		return (predictions >= predictions[:, :1]).sum(axis=1)
 
 	def __init__(self, args):
 		self.train_models = args.train
@@ -184,21 +189,21 @@ class BaseRunner(object):
 		for batch in tqdm(dl, leave=False, desc='Epoch {:<3}'.format(epoch), ncols=100, mininterval=1):
 			batch = utils.batch_to_gpu(batch, model.device)
 
-			# randomly shuffle the items to avoid models remembering the first item being the target
-			item_ids = batch['item_id']
-			# for each row (sample), get random indices and shuffle the original items
-			indices = torch.argsort(torch.rand(*item_ids.shape), dim=-1)						
-			batch['item_id'] = item_ids[torch.arange(item_ids.shape[0]).unsqueeze(-1), indices]
+			if not model.uses_full_catalog_loss:
+				# Shuffle sampled candidates to avoid leaking the target through its position.
+				item_ids = batch['item_id']
+				indices = torch.argsort(torch.rand(*item_ids.shape), dim=-1)
+				rows = torch.arange(item_ids.shape[0]).unsqueeze(-1)
+				batch['item_id'] = item_ids[rows, indices]
 
 			model.optimizer.zero_grad()
 			out_dict = model(batch)
 
 			# shuffle the predictions back so that the prediction scores match the original order (first item is the target)
 			prediction = out_dict['prediction']
-			if len(prediction.shape)==2: # only for ranking tasks
+			if not model.uses_full_catalog_loss and prediction.ndim == 2:
 				restored_prediction = torch.zeros(*prediction.shape).to(prediction.device)
-				# use the random indices to shuffle back
-				restored_prediction[torch.arange(item_ids.shape[0]).unsqueeze(-1), indices] = prediction   
+				restored_prediction[rows, indices] = prediction
 				out_dict['prediction'] = restored_prediction
 
 			loss = model.loss(out_dict)

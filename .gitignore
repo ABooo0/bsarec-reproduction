@@ -10,3 +10,7 @@ model/
 search.py
 *.pkl
 .vscode/
+/data/MovieLens_1M/ml-1m.zip*
+/data/ML_1MTOPK/
+/data/Grocery_TopK/
+/course_runs/
